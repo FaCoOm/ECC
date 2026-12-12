@@ -141,13 +141,23 @@ Demote to `LIBRARY` when:
 
 Translate the classification into action:
 
-- DAILY skills -> install or keep in `.claude/skills/`
+- DAILY agents -> install only the classified `DAILY` agent profiles via `node scripts/install-agents.js --agents <id,id,...> --target <target>` (e.g., `--target antigravity --runtime cli` for Antigravity, or `--target claude-project`), rather than pulling all of `agents-core` when only a subset is needed
+- DAILY skills -> install or keep in `.claude/skills/` (or `--skills <id,id,...>`)
 - DAILY commands -> keep as explicit shims only if still useful
 - DAILY rules -> install only matching language sets
 - DAILY hooks/scripts -> keep only compatible ones
 - LIBRARY surfaces -> keep accessible through search or `skill-library`
 
 If the repo already uses selective installs, update that plan instead of creating another system.
+
+For individual agent profile installation (especially when adapting frontmatter for Antigravity, Copilot, or Qwen), use:
+
+```bash
+node scripts/install-agents.js --agents planner,code-reviewer --target antigravity --runtime cli --dry-run
+node scripts/install-agents.js --agents planner,code-reviewer --target antigravity --runtime cli
+```
+
+Use `--model <name>` if you need to override the target's default model mapping (for example, `--model inherit`).
 
 ### 5. Create the optional library router
 
