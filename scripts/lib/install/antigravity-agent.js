@@ -42,13 +42,58 @@ const TOOL_NAMES = Object.freeze({
   WebFetch: 'read_url_content',
 });
 
-const MODEL_NAMES = Object.freeze({
-  haiku: 'flash',
-  sonnet: 'flash',
-  opus: 'flash',
-  pro: 'flash',
-  flash: 'flash',
+const HYDROGEN_MODELS = Object.freeze({
+  low: 'gemini-4-hydrogen-low',
+  medium: 'gemini-4-hydrogen-medium',
+  high: 'gemini-4-hydrogen-high',
+  xhigh: 'gemini-4-hydrogen-xhigh',
 });
+
+const EFFORT_ALIASES = Object.freeze({
+  none: 'low',
+  low: 'low',
+  medium: 'medium',
+  high: 'high',
+  xhigh: 'xhigh',
+  max: 'xhigh',
+});
+
+const MODEL_NAMES = Object.freeze({
+  haiku: HYDROGEN_MODELS.low,
+  flash: HYDROGEN_MODELS.medium,
+  sonnet: HYDROGEN_MODELS.high,
+  opus: HYDROGEN_MODELS.high,
+  pro: HYDROGEN_MODELS.high,
+  'gemini-4-hydrogen': HYDROGEN_MODELS.high,
+  'gemini-4-hydrogen-low': HYDROGEN_MODELS.low,
+  'gemini-4-hydrogen-medium': HYDROGEN_MODELS.medium,
+  'gemini-4-hydrogen-high': HYDROGEN_MODELS.high,
+  'gemini-4-hydrogen-xhigh': HYDROGEN_MODELS.xhigh,
+});
+
+const DEFAULT_HYDROGEN_MODEL = HYDROGEN_MODELS.high;
+
+function normalizeEffort(rawEffort, label) {
+  const key = String(rawEffort).trim().toLowerCase();
+  if (!Object.hasOwn(EFFORT_ALIASES, key)) {
+    throw new Error(`Cannot adapt Antigravity agent ${label}: unsupported Hydrogen effort "${rawEffort}"`);
+  }
+  return EFFORT_ALIASES[key];
+}
+
+function resolveHydrogenModel(frontmatter, label, options = {}) {
+  const explicitEffort = options.effort ?? process.env.ANTIGRAVITY_EFFORT ?? frontmatter.effort;
+  if (explicitEffort !== undefined && explicitEffort !== null && String(explicitEffort).trim() !== '') {
+    return HYDROGEN_MODELS[normalizeEffort(explicitEffort, label)];
+  }
+  if (Object.hasOwn(frontmatter, 'model') && frontmatter.model !== undefined && frontmatter.model !== null) {
+    const key = String(frontmatter.model).trim().toLowerCase();
+    if (Object.hasOwn(MODEL_NAMES, key)) {
+      return MODEL_NAMES[key];
+    }
+  }
+  return DEFAULT_HYDROGEN_MODEL;
+}
 
 function resolveToolMap(runtimeOrOptions) {
   const runtime = typeof runtimeOrOptions === 'string'
@@ -84,26 +129,21 @@ function splitFrontmatter(source, label) {
 }
 
 function normalizeToolNames(value, toolMap = CLI_TOOL_NAMES) {
+  const validTargets = new Set(Object.values(toolMap));
   return [...new Set(normalizeAgentTools(value)
-    .filter(name => Object.hasOwn(toolMap, name))
-    .map(name => toolMap[name]))];
+    .filter(name => Object.hasOwn(toolMap, name) || validTargets.has(name))
+    .map(name => (Object.hasOwn(toolMap, name) ? toolMap[name] : name)))];
 }
 
 function adaptAntigravityAgent(source, label = '<unknown>', options = {}) {
   const { frontmatter, body, headerEol, trailingFenceEol } = splitFrontmatter(source, label);
   const toolMap = resolveToolMap(options);
-  const { color: _claudeColor, ...supportedFrontmatter } = frontmatter;
+  const { color: _claudeColor, effort: _claudeEffort, ...supportedFrontmatter } = frontmatter;
   const adapted = { ...supportedFrontmatter };
   if (Object.hasOwn(frontmatter, 'tools')) {
     adapted.tools = normalizeToolNames(frontmatter.tools, toolMap);
   }
-  if (Object.hasOwn(frontmatter, 'model')) {
-    adapted.model = Object.hasOwn(MODEL_NAMES, frontmatter.model)
-      ? MODEL_NAMES[frontmatter.model]
-      : 'flash';
-  } else {
-    adapted.model = 'flash';
-  }
+  adapted.model = resolveHydrogenModel(frontmatter, label, options);
   const serialized = require('js-yaml')
     .dump(adapted, { lineWidth: -1, noRefs: true })
     .trimEnd()
@@ -113,9 +153,13 @@ function adaptAntigravityAgent(source, label = '<unknown>', options = {}) {
 
 module.exports = {
   adaptAntigravityAgent,
+  resolveHydrogenModel,
   resolveToolMap,
   EDITOR_TOOL_NAMES,
   CLI_TOOL_NAMES,
   TOOL_NAMES,
   MODEL_NAMES,
+  HYDROGEN_MODELS,
+  EFFORT_ALIASES,
+  DEFAULT_HYDROGEN_MODEL,
 };

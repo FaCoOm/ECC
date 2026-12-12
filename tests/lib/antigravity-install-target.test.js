@@ -94,7 +94,7 @@ test('CLI transform maps Claude tools (including MultiEdit/ReadFile/NotebookRead
 
   assert.strictEqual(parsed.name, 'code-simplifier');
   assert.strictEqual(parsed.description, 'Refactoring and simplification specialist.');
-  assert.strictEqual(parsed.model, 'flash');
+  assert.strictEqual(parsed.model, 'gemini-4-hydrogen-high');
   assert.strictEqual(Object.hasOwn(parsed, 'color'), false);
   assert.deepStrictEqual(parsed.tools, [
     'read_file',
@@ -111,7 +111,7 @@ test('CLI transform maps Claude tools (including MultiEdit/ReadFile/NotebookRead
   assert.ok(adapted.includes('You simplify complex code.'));
 });
 
-test('transform parses quoted tool scalars and maps haiku to flash', () => {
+test('transform parses quoted tool scalars and maps haiku to gemini-4-hydrogen-low', () => {
   const yaml = require('js-yaml');
   const source = [
     '---',
@@ -126,7 +126,7 @@ test('transform parses quoted tool scalars and maps haiku to flash', () => {
   ].join('\n');
   const adapted = adaptAntigravityAgent(source, 'agents/fast-helper.md', { runtime: 'cli' });
   const parsed = yaml.load(adapted.match(/^---\n([\s\S]*?)\n---\n/)[1]);
-  assert.strictEqual(parsed.model, 'flash');
+  assert.strictEqual(parsed.model, 'gemini-4-hydrogen-low');
   assert.deepStrictEqual(parsed.tools, ['read_file', 'edit_file']);
 });
 

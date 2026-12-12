@@ -58,7 +58,7 @@ tree is Codex packaging and contains Codex-specific marketplace metadata. An
 Antigravity plugin instead requires `.agents/plugins/<plugin-name>/plugin.json`.
 
 Installed custom agent definitions are adapted to Antigravity's frontmatter:
-Claude model tiers become `flash` or `pro`, and Claude tool names become their
+Claude model tiers route to Gemini 4 Hydrogen with tier-appropriate reasoning effort (`haiku` → `gemini-4-hydrogen-low`, `flash` → `gemini-4-hydrogen-medium`, `sonnet`/`opus`/`pro`/default → `gemini-4-hydrogen-high`, or explicit `effort` / `ANTIGRAVITY_EFFORT` including `xhigh`), and Claude tool names become their
 Antigravity equivalents. Unsupported tool identifiers are never emitted because
 Antigravity warns that invalid tool names can hang custom-agent execution.
 
